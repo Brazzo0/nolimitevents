@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Favelas · Message aux clients</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#080808;--ink:#FDF7EB;--gray:#9A9A9A}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Helvetica Neue",Arial,sans-serif;display:flex;justify-content:center;padding:32px 16px}
+main{width:100%;max-width:440px}
+h1{font-size:28px;line-height:1.1;margin:0 0 6px}
+p.sub{color:var(--gray);margin:0 0 24px;font-size:14px}
+label{display:block;font-size:13px;color:var(--gray);margin:18px 0 6px}
+textarea,input{width:100%;background:#141414;color:var(--ink);border:1px solid #2a2a2a;border-radius:12px;padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.4}
+textarea{min-height:96px;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--ink);outline-offset:1px}
+.count{text-align:right;font-size:12px;color:var(--gray);margin-top:4px}
+.notif{margin:22px 0;background:rgba(253,247,235,.08);border:1px solid rgba(253,247,235,.15);border-radius:18px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start}
+.notif .ic{width:34px;height:34px;border-radius:8px;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;color:#000;font-weight:900;font-size:13px}
+.notif b{font-size:14px}.notif div{font-size:14px}
+.notif small{color:var(--gray);font-size:12px}
+button{width:100%;min-height:50px;border:0;border-radius:14px;background:var(--ink);color:#000;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 0 18px rgba(253,247,235,.35)}
+button:disabled{opacity:.5;cursor:default}
+.msg{margin-top:16px;font-size:14px;min-height:22px}
+.warn{color:var(--gray);font-size:12px;margin-top:22px;line-height:1.6}
+</style></head><body>
+<main>
+  <h1>Message aux clients</h1>
+  <p class="sub">Envoyé à tous ceux qui ont la carte Favelas dans Apple Wallet.</p>
+
+  <label for="text">Message</label>
+  <textarea id="text" maxlength="200" placeholder="Aujourd'hui -20 % sur toute la collection, viens sur le site !"></textarea>
+  <div class="count"><span id="n">0</span> / 200</div>
+
+  <label for="url">Lien (facultatif)</label>
+  <input id="url" type="url" placeholder="https://favelas.ch">
+
+  <label for="key">Clé admin</label>
+  <input id="key" type="password" autocomplete="current-password">
+
+  <div class="notif" aria-label="Aperçu de la notification">
+    <div class="ic">FF</div>
+    <div><b>Favelas</b> <small>· maintenant</small><div id="prev">Ton message apparaîtra ici</div></div>
+  </div>
+
+  <button id="send">Envoyer à tous</button>
+  <div class="msg" id="out" role="status"></div>
+  <p class="warn">Le message s'affiche en notification sur l'iPhone et au dos de la carte. Apple peut couper les notifications d'une carte qui en envoie trop : garde ça pour les vraies offres (1 ou 2 par semaine maximum). Envoyer deux fois exactement le même texte ne refait pas de notification.</p>
+</main>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  try { $('key').value = sessionStorage.getItem('fav-admin') || ''; } catch (e) {}
+  $('text').addEventListener('input', () => {
+    $('n').textContent = $('text').value.length;
+    $('prev').textContent = $('text').value.trim() || 'Ton message apparaîtra ici';
+  });
+  $('send').addEventListener('click', async () => {
+    const text = $('text').value.trim(), url = $('url').value.trim(), key = $('key').value;
+    if (!text) { $('out').textContent = 'Écris un message.'; return; }
+    if (!confirmSend()) return;
+    $('send').disabled = true; $('out').textContent = 'Envoi…';
+    try { sessionStorage.setItem('fav-admin', key); } catch (e) {}
+    try {
+      const r = await fetch('/api/loyalty-broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': key }, body: JSON.stringify({ text, url }) });
+      const j = await r.json();
+      $('out').textContent = r.ok ? `Envoyé ✓ ${j.cards} carte(s), ${j.notified} iPhone(s) prévenu(s).` : (j.error || 'Erreur');
+    } catch (e) { $('out').textContent = 'Erreur réseau'; }
+    $('send').disabled = false;
+  });
+  let armed = false;
+  function confirmSend() {
+    if (armed) { armed = false; $('send').textContent = 'Envoyer à tous'; return true; }
+    armed = true; $('send').textContent = 'Confirmer l’envoi à tous'; setTimeout(() => { armed = false; $('send').textContent = 'Envoyer à tous'; }, 5000);
+    return false;
+  }
+}
+</script>
+</body></html>
