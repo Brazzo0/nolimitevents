@@ -1,6 +1,12 @@
 {
   "outputDirectory": "build",
+  "functions": {
+    "api/loyalty-pass.js": { "includeFiles": "api/loyalty-assets/**" },
+    "api/wallet.js":       { "includeFiles": "api/loyalty-assets/**" }
+  },
   "routes": [
+    { "src": "/api/wallet/(.*)",     "dest": "/api/wallet?path=$1" },
+    { "src": "/favelas-messages",    "dest": "/favelas-messages.html" },
     { "src": "/gallery.html",        "dest": "/gallery.html" },
     { "src": "/confirm.html",        "dest": "/confirm.html" },
     { "src": "/reset-password.html", "dest": "/reset-password.html" },
